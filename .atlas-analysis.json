@@ -1,0 +1,118 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "MCReleaser",
+  "projectDescription": "A Java CLI tool to publish Minecraft artifacts to multiple platforms including GitHub, Modrinth, Hangar, Polymart, and CurseForge",
+  "theme": "aspen",
+  "primaryColor": "#040404",
+  "lightColor": "#e88d53",
+  "darkColor": "#4e5344",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Installation",
+            "pages": ["installation/cli", "installation/docker", "installation/github-actions"]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/common",
+              "configuration/github",
+              "configuration/modrinth",
+              "configuration/hangar",
+              "configuration/polymart",
+              "configuration/curseforge"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/publishing-to-single-platform",
+              "guides/publishing-to-multiple-platforms",
+              "guides/ci-cd-integration",
+              "guides/game-versions",
+              "guides/file-handling"
+            ]
+          },
+          {
+            "group": "Platform-Specific",
+            "pages": [
+              "platforms/github",
+              "platforms/modrinth",
+              "platforms/hangar",
+              "platforms/polymart",
+              "platforms/curseforge"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/sync-vs-async",
+              "advanced/environment-variables",
+              "advanced/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/core/platform",
+              "api/core/property-key",
+              "api/core/file-bundle"
+            ]
+          },
+          {
+            "group": "CLI",
+            "pages": [
+              "api/cli/executor",
+              "api/cli/properties"
+            ]
+          },
+          {
+            "group": "Platforms",
+            "pages": [
+              "api/platforms/github",
+              "api/platforms/modrinth",
+              "api/platforms/hangar",
+              "api/platforms/polymart",
+              "api/platforms/curseforge"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-platform publishing to GitHub, Modrinth, Hangar, Polymart, and CurseForge",
+    "CLI, Docker, and GitHub Actions deployment options",
+    "Parallel or synchronous platform uploads",
+    "Automatic game version filtering and validation",
+    "Environment variable and system property configuration",
+    "File bundle management with primary and secondary files"
+  ],
+  "publicApiSurface": [
+    "Platform interface",
+    "PropertyKey class",
+    "FileBundle record",
+    "GithubPlatform",
+    "ModrinthPlatform",
+    "HangarPlatform",
+    "PolymartPlatform",
+    "CurseForgePlatform",
+    "BundlePlatform",
+    "CLIExecutor.main()",
+    "CommonPropertyKey constants",
+    "CLIPropertyKey constants"
+  ]
+}
