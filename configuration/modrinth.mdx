@@ -140,13 +140,26 @@ Configure MCReleaser to publish your mods, plugins, and resource packs to [Modri
   ```
 </ParamField>
 
-<ParamField path="MODRINTH_UNFEATURE" type="boolean" default="true">
-  Whether to unfeature other versions when this version is uploaded. This ensures only the latest version is featured.
+<ParamField path="MODRINTH_ENDPOINT" type="string" default="production">
+  The Modrinth API endpoint to use. Set to `staging` to upload to Modrinth's staging environment for testing.
+  
+  **Valid values:**
+  - `production` - Use the production Modrinth API (https://api.modrinth.com)
+  - `staging` - Use the staging Modrinth API (https://staging-api.modrinth.com)
   
   **Example:**
   ```bash
-  export MODRINTH_UNFEATURE=true
+  export MODRINTH_ENDPOINT="staging"
   ```
+  
+  or with system properties:
+  ```bash
+  java -DmodrinthEndpoint="staging" -jar mcreleaser.jar
+  ```
+  
+  <Note>
+    The staging environment is useful for testing uploads without affecting your production project.
+  </Note>
 </ParamField>
 
 ## Source Reference

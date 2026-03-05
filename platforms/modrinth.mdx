@@ -109,12 +109,14 @@ You can create a Modrinth API token at [modrinth.com/settings/pats](https://modr
   ```
 </ParamField>
 
-<ParamField path="MODRINTH_UNFEATURE" type="boolean" default="true">
-  Whether to unfeature other versions when publishing this one.
+<ParamField path="MODRINTH_ENDPOINT" type="string" default="production">
+  The Modrinth API endpoint to use for uploads.
   
-  <Warning>
-  The README mentions this variable, but it's not implemented in the source code (ModrinthPlatform.java).
-  </Warning>
+  **Valid values:**
+  - `production` - Production API at https://api.modrinth.com
+  - `staging` - Staging API at https://staging-api.modrinth.com
+  
+  Use staging for testing without affecting your live project.
 </ParamField>
 
 ## Implementation Details
