@@ -1,0 +1,171 @@
+---
+title: GitHub Releases
+description: Publish your Minecraft artifacts to GitHub Releases
+---
+
+## Overview
+
+The GitHub platform integration allows you to automatically publish your Minecraft artifacts to GitHub Releases. This is useful for distributing your plugins, mods, or other artifacts directly through your GitHub repository.
+
+MCReleaser will create a new release with the specified tag, or update an existing release if it already exists. All files in your artifact bundle will be uploaded as release assets.
+
+## Required Credentials
+
+To publish to GitHub, you need:
+
+1. **GitHub Token**: A personal access token or GitHub Actions token with `contents: write` permission
+2. **Repository**: The full repository name in the format `owner/repo`
+3. **Git Ref**: The tag reference to create the release for (e.g., `refs/tags/v1.0.0`)
+
+<Info>
+When using GitHub Actions, the `GITHUB_TOKEN` is automatically available and the repository and ref are set via default environment variables.
+</Info>
+
+## Configuration Options
+
+<ParamField path="GITHUB_TOKEN" type="string" required>
+  The GitHub token to authenticate API requests. This must have `contents: write` permission to create releases and upload assets.
+  
+  In GitHub Actions, use the built-in `GITHUB_TOKEN` secret:
+  ```yaml
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  ```
+</ParamField>
+
+<ParamField path="GITHUB_REPOSITORY" type="string" required>
+  The full repository name in `owner/repository` format.
+  
+  Example: `HSGamer/BetterEconomy`
+  
+  In GitHub Actions, this is automatically set to `${{ github.repository }}`.
+</ParamField>
+
+<ParamField path="GITHUB_REF" type="string" required>
+  The Git reference to create the release for. Typically a tag reference like `refs/tags/v1.0.0`.
+  
+  MCReleaser will automatically extract the version from the tag (removing the `refs/tags/` prefix).
+  
+  In GitHub Actions, this is automatically set to `${{ github.ref }}`.
+</ParamField>
+
+<ParamField path="GITHUB_DRAFT" type="boolean" default="false">
+  Whether to create the release as a draft. Draft releases are not visible to the public until published.
+  
+  Set to `true` to create a draft release:
+  ```shell
+  -e GITHUB_DRAFT="true"
+  ```
+</ParamField>
+
+<ParamField path="GITHUB_PRERELEASE" type="boolean" default="false">
+  Whether to mark the release as a pre-release. Pre-releases are typically used for beta or alpha versions.
+  
+  Set to `true` to mark as pre-release:
+  ```shell
+  -e GITHUB_PRERELEASE="true"
+  ```
+</ParamField>
+
+## Implementation Details
+
+The GitHub platform implementation performs the following steps:
+
+1. **Authentication**: Creates a GitHub API client using the provided OAuth token
+2. **Repository Access**: Retrieves the specified repository
+3. **Release Creation**: Checks if a release with the specified tag exists:
+   - If it exists, uses the existing release
+   - If not, creates a new release with the specified draft/prerelease settings
+4. **Asset Upload**: Uploads all files from the artifact bundle as release assets
+
+<Note>
+If the release already exists, MCReleaser will not update its properties (draft, prerelease, description). It will only upload new assets.
+</Note>
+
+## Complete Example
+
+<CodeGroup>
+
+```shell CLI
+java \
+  -Dname="BetterEconomy" \
+  -Dversion="1.0.0" \
+  -Ddescription="A major update with new features" \
+  -DgithubToken="ghp_your_token_here" \
+  -DgithubRepository="HSGamer/BetterEconomy" \
+  -DgithubRef="refs/tags/v1.0.0" \
+  -DgithubDraft="false" \
+  -DgithubPrerelease="false" \
+  -jar mcreleaser.jar
+```
+
+```shell Docker
+docker run \
+  -v $(pwd)/artifacts:/app/artifacts \
+  -e NAME="BetterEconomy" \
+  -e VERSION="1.0.0" \
+  -e DESCRIPTION="A major update with new features" \
+  -e GITHUB_TOKEN="ghp_your_token_here" \
+  -e GITHUB_REPOSITORY="HSGamer/BetterEconomy" \
+  -e GITHUB_REF="refs/tags/v1.0.0" \
+  -e GITHUB_DRAFT="false" \
+  -e GITHUB_PRERELEASE="false" \
+  ghcr.io/hsgamer/mcreleaser:master
+```
+
+```yaml GitHub Actions
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Build artifact
+        run: |
+          # Your build commands here
+          
+      - name: Publish to GitHub
+        uses: HSGamer/action-mcreleaser@v1
+        with:
+          name: "BetterEconomy"
+          version: "1.0.0"
+          description: "A major update with new features"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-repository: ${{ github.repository }}
+          github-ref: ${{ github.ref }}
+```
+
+</CodeGroup>
+
+## Source Code Reference
+
+The GitHub platform implementation can be found in:
+- Platform logic: `github/src/main/java/me/hsgamer/mcreleaser/github/GithubPlatform.java`
+- Configuration keys: `github/src/main/java/me/hsgamer/mcreleaser/github/GithubPropertyKey.java`
+
+### Key Implementation Features
+
+```java
+// Automatic version extraction from tag reference
+String version = tagReference.replace("refs/tags/", "");
+
+// Release creation with configuration
+release = repository.createRelease(GithubPropertyKey.REF.getValue())
+        .draft(GithubPropertyKey.DRAFT.asBoolean(false))
+        .prerelease(GithubPropertyKey.PRERELEASE.asBoolean(false))
+        .name(CommonPropertyKey.NAME.getValue())
+        .body(CommonPropertyKey.DESCRIPTION.getValue())
+        .create();
+
+// Upload all artifacts
+for (File file : fileBundle.allFiles()) {
+    release.uploadAsset(file, "application/octet-stream");
+}
+```

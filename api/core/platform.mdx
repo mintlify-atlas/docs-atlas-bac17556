@@ -1,0 +1,69 @@
+---
+title: Platform Interface
+description: Core interface for implementing platform upload functionality
+---
+
+The `Platform` interface is the core abstraction for all platform implementations in MCReleaser. Each platform (GitHub, Modrinth, Hangar, etc.) implements this interface to provide upload functionality.
+
+## Package
+
+```java
+me.hsgamer.mcreleaser.core.platform.Platform
+```
+
+## Interface Declaration
+
+```java
+public interface Platform {
+    Optional<BatchRunnable> createUploadRunnable(FileBundle fileBundle);
+}
+```
+
+## Methods
+
+### createUploadRunnable
+
+Creates a runnable task for uploading files to the platform.
+
+<ParamField path="fileBundle" type="FileBundle" required>
+  The bundle of files to upload, containing a primary file and optional secondary files
+</ParamField>
+
+<ResponseField name="Optional<BatchRunnable>" type="Optional<BatchRunnable>">
+  Returns an Optional containing a BatchRunnable if the platform is properly configured, or an empty Optional if required properties are missing
+</ResponseField>
+
+## Usage
+
+Platform implementations validate required properties and return an empty Optional if configuration is missing:
+
+```java
+@Override
+public Optional<BatchRunnable> createUploadRunnable(FileBundle fileBundle) {
+    if (PropertyKeyUtil.isAbsentAndAnnounce(logger, 
+        GithubPropertyKey.TOKEN, 
+        GithubPropertyKey.REPOSITORY, 
+        GithubPropertyKey.REF)) {
+        return Optional.empty();
+    }
+    
+    BatchRunnable runnable = new BatchRunnable();
+    // Configure upload tasks...
+    return Optional.of(runnable);
+}
+```
+
+## Implementations
+
+MCReleaser provides the following platform implementations:
+
+- [GithubPlatform](/api/platforms/github) - GitHub Releases
+- [ModrinthPlatform](/api/platforms/modrinth) - Modrinth mod distribution
+- [HangarPlatform](/api/platforms/hangar) - Hangar plugin repository
+- [PolymartPlatform](/api/platforms/polymart) - Polymart marketplace
+- [CurseForgePlatform](/api/platforms/curseforge) - CurseForge mod distribution
+
+## Related Classes
+
+- [FileBundle](/api/core/file-bundle) - File bundle record
+- [PropertyKey](/api/core/property-key) - Property configuration

@@ -1,0 +1,234 @@
+---
+title: PropertyKey Class
+description: Configuration property management with environment variable and system property support
+---
+
+The `PropertyKey` class provides a unified way to access configuration values from both environment variables and Java system properties, with automatic camelCase to CONSTANT_CASE conversion.
+
+## Package
+
+```java
+me.hsgamer.mcreleaser.core.property.PropertyKey
+```
+
+## Class Declaration
+
+```java
+public class PropertyKey {
+    private final String key;
+    private final String env;
+}
+```
+
+## Constructors
+
+### PropertyKey(String key, String env)
+
+Creates a PropertyKey with explicit property key and environment variable names.
+
+<ParamField path="key" type="String" required>
+  The system property key name
+</ParamField>
+
+<ParamField path="env" type="String" required>
+  The environment variable name
+</ParamField>
+
+```java
+PropertyKey token = new PropertyKey("github.token", "GITHUB_TOKEN");
+```
+
+### PropertyKey(String key)
+
+Creates a PropertyKey with automatic environment variable name conversion from camelCase to CONSTANT_CASE.
+
+<ParamField path="key" type="String" required>
+  The system property key name (camelCase)
+</ParamField>
+
+```java
+// Automatically creates env var "GITHUB_TOKEN" from "githubToken"
+PropertyKey token = new PropertyKey("githubToken");
+```
+
+## Methods
+
+### getKey
+
+Returns the system property key name.
+
+<ResponseField name="key" type="String">
+  The system property key
+</ResponseField>
+
+```java
+String key = propertyKey.getKey(); // "githubToken"
+```
+
+### getEnv
+
+Returns the environment variable name.
+
+<ResponseField name="env" type="String">
+  The environment variable name
+</ResponseField>
+
+```java
+String env = propertyKey.getEnv(); // "GITHUB_TOKEN"
+```
+
+### getValue
+
+Retrieves the property value, checking environment variables first, then system properties.
+
+<ResponseField name="value" type="String">
+  The property value, or null if not found
+</ResponseField>
+
+```java
+String value = propertyKey.getValue();
+```
+
+### getValue(String defaultValue)
+
+Retrieves the property value with a fallback default.
+
+<ParamField path="defaultValue" type="String" required>
+  The default value to return if the property is not found
+</ParamField>
+
+<ResponseField name="value" type="String">
+  The property value, or the default value if not found
+</ResponseField>
+
+```java
+String version = versionKey.getValue("1.0.0");
+```
+
+### setValue(String value)
+
+Sets the property value as a system property.
+
+<ParamField path="value" type="String" required>
+  The value to set
+</ParamField>
+
+```java
+propertyKey.setValue("my-value");
+```
+
+### setValue(Object value)
+
+Sets the property value from any object using `toString()`.
+
+<ParamField path="value" type="Object" required>
+  The object to convert to a string and set
+</ParamField>
+
+```java
+propertyKey.setValue(123);
+propertyKey.setValue(true);
+```
+
+### isPresent
+
+Checks if the property has a value.
+
+<ResponseField name="present" type="boolean">
+  True if the property value is not null
+</ResponseField>
+
+```java
+if (propertyKey.isPresent()) {
+    // Use the value
+}
+```
+
+### isAbsent
+
+Checks if the property has no value.
+
+<ResponseField name="absent" type="boolean">
+  True if the property value is null
+</ResponseField>
+
+```java
+if (propertyKey.isAbsent()) {
+    logger.warn("Property not configured");
+}
+```
+
+### asNumber
+
+Parses the property value as a number.
+
+<ParamField path="defaultValue" type="Number" required>
+  The default value to return if parsing fails or property is absent
+</ParamField>
+
+<ResponseField name="number" type="Number">
+  The parsed number, or the default value
+</ResponseField>
+
+```java
+Number timeout = timeoutKey.asNumber(5000);
+```
+
+### asBoolean
+
+Parses the property value as a boolean.
+
+<ParamField path="defaultValue" type="boolean" required>
+  The default value to return if property is absent
+</ParamField>
+
+<ResponseField name="boolean" type="boolean">
+  The parsed boolean, or the default value
+</ResponseField>
+
+```java
+boolean isDraft = draftKey.asBoolean(false);
+```
+
+## CamelCase to CONSTANT_CASE Conversion
+
+The automatic conversion transforms property keys:
+
+```java
+"githubToken"      → "GITHUB_TOKEN"
+"versionType"      → "VERSION_TYPE"
+"gameVersions"     → "GAME_VERSIONS"
+"announceMissingKey" → "ANNOUNCE_MISSING_KEY"
+```
+
+## Property Resolution Order
+
+1. Environment variable (e.g., `GITHUB_TOKEN`)
+2. System property (e.g., `github.token`)
+3. Default value (if provided)
+4. `null` (if no default)
+
+## Example Usage
+
+```java
+// Define property keys
+public interface MyAppConfig {
+    PropertyKey API_KEY = new PropertyKey("apiKey");
+    PropertyKey TIMEOUT = new PropertyKey("timeout");
+    PropertyKey DEBUG = new PropertyKey("debug");
+}
+
+// Use in application
+String apiKey = MyAppConfig.API_KEY.getValue();
+Number timeout = MyAppConfig.TIMEOUT.asNumber(3000);
+boolean debug = MyAppConfig.DEBUG.asBoolean(false);
+
+if (MyAppConfig.API_KEY.isAbsent()) {
+    throw new IllegalStateException("API key required");
+}
+```
+
+## Related Classes
+
+- [CLIPropertyKey](/api/cli/properties) - CLI-specific properties
+- [CommonPropertyKey](https://github.com/HSGamer/MCReleaser/blob/master/core/src/main/java/me/hsgamer/mcreleaser/core/property/CommonPropertyKey.java) - Shared properties

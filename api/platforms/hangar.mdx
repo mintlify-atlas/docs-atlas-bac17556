@@ -1,0 +1,361 @@
+---
+title: HangarPlatform
+description: Platform implementation for uploading plugins to Hangar (PaperMC)
+---
+
+The `HangarPlatform` class implements the Platform interface to upload plugin files to Hangar, the official plugin repository for PaperMC projects.
+
+## Package
+
+```java
+me.hsgamer.mcreleaser.hangar.HangarPlatform
+```
+
+## Class Declaration
+
+```java
+public class HangarPlatform implements Platform {
+    private final String baseUrl = "https://hangar.papermc.io/api/v1";
+    private final Logger logger = LoggerFactory.getLogger(getClass());
+}
+```
+
+## Constructor
+
+### HangarPlatform()
+
+Creates a new Hangar platform instance and inherits game version configuration from common properties if not set.
+
+```java
+public HangarPlatform() {
+    if (HangarPropertyKey.GAME_VERSIONS.isAbsent() && 
+        CommonPropertyKey.GAME_VERSIONS.isPresent()) {
+        HangarPropertyKey.GAME_VERSIONS.setValue(
+            CommonPropertyKey.GAME_VERSIONS.getValue()
+        );
+    }
+}
+```
+
+## Methods
+
+### createUploadRunnable
+
+Creates a batch runnable that uploads files to Hangar.
+
+<ParamField path="fileBundle" type="FileBundle" required>
+  The bundle of files to upload (only primary file is used)
+</ParamField>
+
+<ResponseField name="runnable" type="Optional<BatchRunnable>">
+  Returns a BatchRunnable if all required properties are present, otherwise empty
+</ResponseField>
+
+```java
+@Override
+public Optional<BatchRunnable> createUploadRunnable(FileBundle fileBundle) {
+    if (PropertyKeyUtil.isAbsentAndAnnounce(logger, 
+        HangarPropertyKey.KEY, 
+        HangarPropertyKey.PROJECT, 
+        HangarPropertyKey.PLATFORM, 
+        HangarPropertyKey.GAME_VERSIONS)) {
+        return Optional.empty();
+    }
+    // Create upload tasks...
+}
+```
+
+## Upload Process
+
+The upload is executed in three phases:
+
+### Phase 0: Authentication
+
+1. **Create HTTP Client**
+   ```java
+   CloseableHttpClient client = HttpClients.createMinimal();
+   ```
+
+2. **Authenticate and Get Token**
+   ```java
+   HttpPost tokenRequest = new HttpPost(baseUrl + "/authenticate?apiKey=" + key);
+   ApiSession apiSession = client.execute(tokenRequest, response -> {
+       if (response.getCode() != 200) {
+           logger.error("Failed to get token: {}", response.getCode());
+           return null;
+       }
+       return gson.fromJson(EntityUtils.toString(response.getEntity()), ApiSession.class);
+   });
+   String token = apiSession.token();
+   ```
+
+### Phase 0: Version Preparation
+
+1. **Normalize Minecraft Versions**
+   ```java
+   List<String> gameVersions = Arrays.asList(
+       StringUtil.splitSpace(HangarPropertyKey.GAME_VERSIONS.getValue())
+   );
+   MinecraftVersionFetcher.normalizeVersions(
+       gameVersions, 
+       VersionTypeFilter.RELEASE
+   );
+   ```
+
+2. **Build Version Upload Object**
+   ```java
+   VersionUpload versionUpload = new VersionUpload(
+       versionValue,
+       Map.of(hangarPlatform, pluginDependencies),
+       platformDependencies,
+       finalDescription,
+       files,
+       channel
+   );
+   ```
+
+### Phase 0: File Upload
+
+Uploads the version to Hangar:
+
+```java
+MultipartEntityBuilder builder = MultipartEntityBuilder.create()
+    .addTextBody("versionUpload", gson.toJson(versionUpload), ContentType.APPLICATION_JSON)
+    .addBinaryBody("files", fileBundle.primaryFile());
+
+HttpPost request = new HttpPost(baseUrl + "/projects/" + project + "/upload");
+request.addHeader("Authorization", "Bearer " + token);
+request.setEntity(builder.build());
+```
+
+## Required Properties
+
+<ParamField path="HANGAR_KEY" type="String" required>
+  Hangar API key
+</ParamField>
+
+<ParamField path="HANGAR_PROJECT" type="String" required>
+  Hangar project slug or ID
+</ParamField>
+
+<ParamField path="HANGAR_PLATFORM" type="String" required>
+  Server platform: "PAPER", "VELOCITY", "WATERFALL", etc.
+</ParamField>
+
+<ParamField path="HANGAR_GAME_VERSIONS" type="String" required>
+  Space-separated Minecraft versions (e.g., "1.20 1.20.1")
+</ParamField>
+
+## Optional Properties
+
+<ParamField path="HANGAR_CHANNEL" type="String" default="Release">
+  Release channel: "Release", "Beta", or "Alpha"
+</ParamField>
+
+<ParamField path="HANGAR_DEPENDENCIES" type="String">
+  JSON array of plugin dependencies (see examples below)
+</ParamField>
+
+## Common Properties
+
+<ParamField path="NAME" type="String" required>
+  Version name/title
+</ParamField>
+
+<ParamField path="VERSION" type="String" required>
+  Version number
+</ParamField>
+
+<ParamField path="DESCRIPTION" type="String" required>
+  Version description/changelog (supports Markdown)
+</ParamField>
+
+## Configuration Examples
+
+### Basic Paper Plugin
+
+```bash
+export HANGAR_KEY="your-hangar-api-key"
+export HANGAR_PROJECT="MyPlugin"
+export HANGAR_PLATFORM="PAPER"
+export HANGAR_GAME_VERSIONS="1.20 1.20.1 1.20.2"
+
+export NAME="MyPlugin v1.0.0"
+export VERSION="1.0.0"
+export DESCRIPTION="Initial release"
+export FILES="build/libs/my-plugin.jar"
+
+java -jar mcreleaser-cli.jar
+```
+
+### Beta Release
+
+```bash
+export HANGAR_CHANNEL="Beta"
+export NAME="MyPlugin v2.0.0-beta.1"
+export VERSION="2.0.0-beta.1"
+```
+
+### With Dependencies
+
+```bash
+export HANGAR_DEPENDENCIES='[
+  {
+    "namespace": "Vault",
+    "required": true
+  },
+  {
+    "namespace": "LuckPerms",
+    "required": false
+  }
+]'
+```
+
+### Velocity Plugin
+
+```bash
+export HANGAR_PLATFORM="VELOCITY"
+export HANGAR_GAME_VERSIONS="3.2.0 3.3.0"
+```
+
+### Waterfall Plugin
+
+```bash
+export HANGAR_PLATFORM="WATERFALL"
+export HANGAR_GAME_VERSIONS="1.20"
+```
+
+## Supported Platforms
+
+Hangar supports these server platforms:
+
+- `PAPER` - Paper server
+- `VELOCITY` - Velocity proxy
+- `WATERFALL` - Waterfall proxy
+
+Platform names must be uppercase.
+
+## Channel Values
+
+- `Release` - Stable release
+- `Beta` - Beta version
+- `Alpha` - Alpha/development version
+
+## Description Formatting
+
+Hangar automatically prepends the version name to the description if they differ:
+
+```java
+StringBuilder descriptionBuilder = new StringBuilder();
+String nameValue = CommonPropertyKey.NAME.getValue();
+String versionValue = CommonPropertyKey.VERSION.getValue();
+
+if (!Objects.equals(nameValue, versionValue)) {
+    descriptionBuilder.append("# Name: ").append(nameValue).append("\n\n");
+}
+descriptionBuilder.append(descriptionValue);
+```
+
+**Example:**
+
+```bash
+export NAME="MyPlugin v1.0.0 - The Best Plugin"
+export VERSION="1.0.0"
+export DESCRIPTION="Bug fixes and improvements"
+```
+
+Results in:
+
+```markdown
+# Name: MyPlugin v1.0.0 - The Best Plugin
+
+Bug fixes and improvements
+```
+
+## Property Keys Source
+
+Defined in `HangarPropertyKey`:
+
+```java
+public interface HangarPropertyKey {
+    PropertyPrefix HANGAR = new PropertyPrefix("hangar");
+    PropertyKey KEY = HANGAR.key("key");
+    PropertyKey PROJECT = HANGAR.key("project");
+    PropertyKey CHANNEL = HANGAR.key("channel");
+    PropertyKey PLATFORM = HANGAR.key("platform");
+    PropertyKey GAME_VERSIONS = HANGAR.key("gameVersions");
+    PropertyKey DEPENDENCIES = HANGAR.key("dependencies");
+}
+```
+
+## File Handling
+
+**Important:** Hangar only uploads the primary file from the FileBundle:
+
+```java
+.addBinaryBody("files", fileBundle.primaryFile())
+```
+
+Secondary files are ignored. Ensure your primary file is the plugin JAR.
+
+## Error Handling
+
+### Authentication Failure
+
+```java
+if (response.getCode() != 200) {
+    logger.error("Failed to get token: {}", response.getCode());
+    return null;
+}
+```
+
+### Invalid Platform
+
+```java
+try {
+    hangarPlatform = VersionUpload.Platform.valueOf(platformValue.toUpperCase());
+} catch (IllegalArgumentException e) {
+    logger.error("Invalid platform: " + platformValue, e);
+    process.complete();
+}
+```
+
+### Upload Failure
+
+```java
+if (response.getCode() != 200) {
+    String responseBody = EntityUtils.toString(response.getEntity());
+    logger.error("Failed to upload version: {} - {}", 
+        response.getCode(), responseBody);
+    return false;
+}
+```
+
+## API Models
+
+Hangar uses these model classes:
+
+### ApiSession
+
+```java
+public record ApiSession(String token) {}
+```
+
+### VersionUpload
+
+```java
+public record VersionUpload(
+    String version,
+    Map<Platform, List<PluginDependency>> pluginDependencies,
+    Map<Platform, List<String>> platformDependencies,
+    String description,
+    List<MultipartFileOrUrl> files,
+    String channel
+) {}
+```
+
+## Related Classes
+
+- [Platform](/api/core/platform) - Platform interface
+- [FileBundle](/api/core/file-bundle) - File bundle structure
+- [PropertyKey](/api/core/property-key) - Property configuration

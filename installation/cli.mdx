@@ -1,0 +1,202 @@
+---
+title: 'CLI Installation'
+description: 'Download and run MCReleaser as a standalone Java application'
+icon: 'terminal'
+---
+
+## Prerequisites
+
+Before installing MCReleaser CLI, ensure you have:
+
+- **Java 17 or higher** installed on your system
+- Access to download the MCReleaser JAR file
+
+<Note>
+You can verify your Java version by running `java -version` in your terminal.
+</Note>
+
+## Installation
+
+<Steps>
+  <Step title="Download the JAR file">
+    Download the latest `mcreleaser.jar` file from the releases page or build it from source.
+    
+    To build from source:
+    ```bash
+    git clone https://github.com/HSGamer/MCReleaser.git
+    cd MCReleaser
+    mvn clean package
+    ```
+    
+    The JAR file will be located at `cli/target/mc-releaser-cli-*.jar`
+  </Step>
+
+  <Step title="Verify the download">
+    Ensure the JAR file is executable and accessible:
+    ```bash
+    ls -lh mcreleaser.jar
+    ```
+  </Step>
+
+  <Step title="Run MCReleaser">
+    Execute MCReleaser with the required parameters:
+    ```bash
+    java \
+      -Dname="Your Plugin Name" \
+      -Dversion="1.0.0" \
+      -Ddescription="Your plugin description" \
+      -DgameVersions="1.20.1,1.20.4" \
+      -jar mcreleaser.jar
+    ```
+  </Step>
+</Steps>
+
+## Usage
+
+### Basic Example
+
+Publish a Minecraft plugin to multiple platforms:
+
+```bash
+java \
+  -Dname="MyAwesomePlugin" \
+  -Dversion="2.3.1" \
+  -Ddescription="A plugin that does amazing things" \
+  -DgameVersions="1.19.4,1.20.1,1.20.4" \
+  -jar mcreleaser.jar
+```
+
+### With Platform Configuration
+
+Include platform-specific tokens and settings:
+
+<CodeGroup>
+```bash Modrinth & Hangar
+java \
+  -Dname="MyPlugin" \
+  -Dversion="1.0.0" \
+  -Ddescription="A great Minecraft plugin" \
+  -DgameVersions="1.20.1,1.20.4" \
+  -DmodrinthToken="YOUR_MODRINTH_TOKEN" \
+  -DmodrinthProject="your-project-id" \
+  -DmodrinthLoaders="paper,spigot" \
+  -DhangarKey="YOUR_HANGAR_KEY" \
+  -DhangarProject="YourUsername/YourProject" \
+  -DhangarChannel="Release" \
+  -jar mcreleaser.jar
+```
+
+```bash GitHub Release
+java \
+  -Dname="MyPlugin" \
+  -Dversion="1.0.0" \
+  -Ddescription="A great Minecraft plugin" \
+  -DgithubToken="YOUR_GITHUB_TOKEN" \
+  -DgithubRepository="username/repository" \
+  -DgithubRef="refs/tags/v1.0.0" \
+  -DgithubDraft="false" \
+  -DgithubPrerelease="false" \
+  -jar mcreleaser.jar
+```
+
+```bash CurseForge
+java \
+  -Dname="MyPlugin" \
+  -Dversion="1.0.0" \
+  -Ddescription="A great Minecraft plugin" \
+  -DgameVersions="1.20.1,1.20.4" \
+  -DcurseforgeToken="YOUR_CURSEFORGE_TOKEN" \
+  -DcurseforgeProject="your-project-id" \
+  -DcurseforgeReleaseType="release" \
+  -jar mcreleaser.jar
+```
+</CodeGroup>
+
+## Environment Variables as Properties
+
+<Warning>
+When using the CLI, environment variables must be converted to Java system properties using the `-D` flag with camelCase naming.
+</Warning>
+
+Conversion rules:
+- Remove underscores
+- Convert to camelCase
+- Prefix with `-D`
+
+**Examples:**
+
+| Environment Variable | CLI Property |
+|---------------------|-------------|
+| `GITHUB_TOKEN` | `-DgithubToken` |
+| `MODRINTH_PROJECT` | `-DmodrinthProject` |
+| `GAME_VERSIONS` | `-DgameVersions` |
+| `HANGAR_KEY` | `-DhangarKey` |
+| `CURSEFORGE_TOKEN` | `-DcurseforgeToken` |
+
+## Script Example
+
+Create a reusable shell script for easier execution:
+
+```bash publish.sh
+#!/bin/bash
+
+# Configuration
+PLUGIN_NAME="MyPlugin"
+PLUGIN_VERSION="1.0.0"
+PLUGIN_DESC="A great Minecraft plugin"
+GAME_VERSIONS="1.20.1,1.20.4"
+
+# Run MCReleaser
+java \
+  -Dname="$PLUGIN_NAME" \
+  -Dversion="$PLUGIN_VERSION" \
+  -Ddescription="$PLUGIN_DESC" \
+  -DgameVersions="$GAME_VERSIONS" \
+  -DmodrinthToken="$MODRINTH_TOKEN" \
+  -DmodrinthProject="$MODRINTH_PROJECT" \
+  -DmodrinthLoaders="paper,spigot" \
+  -DhangarKey="$HANGAR_KEY" \
+  -DhangarProject="$HANGAR_PROJECT" \
+  -DhangarChannel="Release" \
+  -jar mcreleaser.jar
+```
+
+Make it executable and run:
+```bash
+chmod +x publish.sh
+./publish.sh
+```
+
+<Note>
+For detailed configuration options and environment variables, see the [Configuration](/configuration) section.
+</Note>
+
+## Troubleshooting
+
+### Java Version Issues
+
+If you encounter errors about unsupported class versions:
+
+```bash
+Error: A JNI error has occurred
+```
+
+Ensure you're using Java 17 or higher:
+```bash
+java -version
+```
+
+### Missing Dependencies
+
+If the JAR fails to find required libraries, ensure the `lib/` directory is in the same location as the JAR file.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Learn about all available configuration options
+  </Card>
+  <Card title="Platforms" icon="puzzle-piece" href="/platforms/github">
+    Configure platform-specific settings
+  </Card>
+</CardGroup>

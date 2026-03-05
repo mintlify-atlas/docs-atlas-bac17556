@@ -1,0 +1,229 @@
+---
+title: CLIPropertyKey
+description: Property key constants for CLI configuration
+---
+
+The `CLIPropertyKey` interface defines the configuration properties specific to the MCReleaser command-line interface.
+
+## Package
+
+```java
+me.hsgamer.mcreleaser.cli.CLIPropertyKey
+```
+
+## Interface Declaration
+
+```java
+public interface CLIPropertyKey {
+    PropertyKey PLATFORMS = new PropertyKey("platforms");
+    PropertyKey SYNC = new PropertyKey("sync");
+    PropertyKey FILES = new PropertyKey("files");
+}
+```
+
+## Property Keys
+
+### PLATFORMS
+
+Specifies which platforms to upload to.
+
+<ParamField path="PLATFORMS" type="String" default="all">
+  Space-separated list of platform names, or "all" to upload to all configured platforms
+</ParamField>
+
+**Property Key:** `platforms`  
+**Environment Variable:** `PLATFORMS`
+
+**Accepted Values:**
+- `all` - Upload to all configured platforms
+- `github` - GitHub Releases only
+- `modrinth` - Modrinth only
+- `hangar` - Hangar only
+- `polymart` - Polymart only
+- `curseforge` - CurseForge only
+- `github modrinth` - Multiple platforms (space-separated)
+
+**Examples:**
+
+```bash
+# Upload to all platforms
+export PLATFORMS="all"
+
+# Upload to specific platforms
+export PLATFORMS="github modrinth"
+
+# Single platform
+export PLATFORMS="github"
+```
+
+```java
+String platforms = CLIPropertyKey.PLATFORMS.getValue("all");
+// Returns: "github modrinth" or "all"
+```
+
+### SYNC
+
+Controls whether platforms upload sequentially or in parallel.
+
+<ParamField path="SYNC" type="boolean" default="false">
+  When true, platforms are processed sequentially. When false, platforms run in parallel.
+</ParamField>
+
+**Property Key:** `sync`  
+**Environment Variable:** `SYNC`
+
+**Examples:**
+
+```bash
+# Run sequentially (one platform at a time)
+export SYNC="true"
+
+# Run in parallel (default)
+export SYNC="false"
+```
+
+```java
+boolean runSync = CLIPropertyKey.SYNC.asBoolean(false);
+// Returns: true or false
+```
+
+**Use Cases:**
+- **Parallel (`false`)**: Faster uploads when bandwidth is sufficient
+- **Sequential (`true`)**: Better for debugging, lower resource usage, or bandwidth-limited environments
+
+### FILES
+
+Specifies glob patterns for files to upload.
+
+<ParamField path="FILES" type="String" required>
+  Space-separated glob patterns matching files to upload
+</ParamField>
+
+**Property Key:** `files`  
+**Environment Variable:** `FILES`
+
+**Examples:**
+
+```bash
+# Upload all JARs in build/libs
+export FILES="build/libs/*.jar"
+
+# Upload specific file
+export FILES="build/libs/my-plugin-1.0.0.jar"
+
+# Multiple patterns
+export FILES="build/libs/*-all.jar build/libs/*-sources.jar"
+
+# Nested directories
+export FILES="target/**/*.jar"
+```
+
+```java
+String fileGlobs = CLIPropertyKey.FILES.getValue();
+// Returns: "build/libs/*.jar" or null if not set
+```
+
+**Glob Pattern Syntax:**
+- `*` - Match any characters except directory separator
+- `**` - Match any characters including directory separator
+- `?` - Match a single character
+- `[abc]` - Match any character in brackets
+- `{jar,zip}` - Match either extension
+
+## Usage in CLIExecutor
+
+The CLI executor uses these properties to configure the upload process:
+
+```java
+public static void main(String[] args) {
+    // Read platform configuration
+    String platforms = CLIPropertyKey.PLATFORMS.getValue("all");
+    boolean runSync = CLIPropertyKey.SYNC.asBoolean(false);
+    
+    BundlePlatform bundlePlatform = new BundlePlatform(platforms, runSync);
+    
+    // Read file patterns
+    String fileGlobs = CLIPropertyKey.FILES.getValue();
+    Validate.check(fileGlobs != null, "File globs not found");
+    
+    FileBundle fileBundle = PathUtil.getFileBundle(
+        Paths.get("."), 
+        StringUtil.splitSpace(fileGlobs)
+    );
+    
+    // Execute upload
+    Optional<BatchRunnable> runnable = bundlePlatform.createUploadRunnable(fileBundle);
+    // ...
+}
+```
+
+## Complete Configuration Example
+
+```bash
+#!/bin/bash
+
+# CLI Properties
+export PLATFORMS="github modrinth hangar"
+export SYNC="false"
+export FILES="build/libs/*.jar"
+
+# Common Properties
+export NAME="MyPlugin v1.2.0"
+export VERSION="1.2.0"
+export DESCRIPTION="$(cat CHANGELOG.md)"
+export GAME_VERSIONS="1.20 1.20.1 1.20.2"
+
+# Platform-specific properties
+export GITHUB_TOKEN="ghp_..."
+export GITHUB_REPOSITORY="user/my-plugin"
+export GITHUB_REF="refs/tags/v1.2.0"
+
+export MODRINTH_TOKEN="mrp_..."
+export MODRINTH_PROJECT="my-plugin"
+export MODRINTH_LOADERS="paper spigot"
+
+export HANGAR_KEY="..."
+export HANGAR_PROJECT="MyPlugin"
+export HANGAR_PLATFORM="paper"
+
+# Run MCReleaser
+java -jar mcreleaser-cli.jar
+```
+
+## Property Resolution
+
+All CLI properties follow the standard [PropertyKey](/api/core/property-key) resolution order:
+
+1. Environment variable (e.g., `PLATFORMS`)
+2. System property (e.g., `-Dplatforms=github`)
+3. Default value (if provided)
+4. `null`
+
+## Validation
+
+### Required Validation
+
+The `FILES` property is validated in `CLIExecutor`:
+
+```java
+String fileGlobs = CLIPropertyKey.FILES.getValue();
+Validate.check(fileGlobs != null, "File globs not found");
+```
+
+If `FILES` is not set, the application throws a validation error.
+
+### Platform Validation
+
+The `PLATFORMS` property accepts any value, but only configured platforms will be used. If no platforms are properly configured, the executor throws:
+
+```java
+if (optional.isEmpty()) {
+    throw new RuntimeException("No platform found");
+}
+```
+
+## Related Classes
+
+- [PropertyKey](/api/core/property-key) - Base property key class
+- [CLIExecutor](/api/cli/executor) - Uses these properties
+- [CommonPropertyKey](https://github.com/HSGamer/MCReleaser/blob/master/core/src/main/java/me/hsgamer/mcreleaser/core/property/CommonPropertyKey.java) - Shared property keys

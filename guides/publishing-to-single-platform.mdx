@@ -1,0 +1,167 @@
+---
+title: Publishing to a Single Platform
+description: Learn how to publish your Minecraft artifacts to a specific platform
+---
+
+MCReleaser allows you to publish your artifacts to individual platforms. This is useful when you want to target a specific community or have different release strategies for different platforms.
+
+## Selecting a Platform
+
+To publish to a single platform, use the `PLATFORMS` environment variable (or `-Dplatforms` property for CLI) and specify one of the supported platforms:
+
+- `github` - GitHub Releases
+- `modrinth` - Modrinth
+- `hangar` - Hangar (PaperMC)
+- `polymart` - Polymart
+- `curseforge` - CurseForge
+
+## Publishing to Modrinth
+
+Here's a complete example of publishing to Modrinth only:
+
+<CodeGroup>
+
+```bash CLI
+java \
+  -Dname="My Awesome Mod" \
+  -Dversion="1.0.0" \
+  -Ddescription="A mod that adds cool features" \
+  -DgameVersions="1.20.1,1.20.2" \
+  -Dplatforms="modrinth" \
+  -Dfiles="build/libs/*.jar" \
+  -DmodrinthToken="$MODRINTH_TOKEN" \
+  -DmodrinthProject="my-project-id" \
+  -DmodrinthLoaders="fabric,forge" \
+  -jar mcreleaser.jar
+```
+
+```bash Docker
+docker run \
+  -e NAME="My Awesome Mod" \
+  -e VERSION="1.0.0" \
+  -e DESCRIPTION="A mod that adds cool features" \
+  -e GAME_VERSIONS="1.20.1,1.20.2" \
+  -e PLATFORMS="modrinth" \
+  -e FILES="build/libs/*.jar" \
+  -e MODRINTH_TOKEN="$MODRINTH_TOKEN" \
+  -e MODRINTH_PROJECT="my-project-id" \
+  -e MODRINTH_LOADERS="fabric,forge" \
+  ghcr.io/hsgamer/mcreleaser:master
+```
+
+```yaml GitHub Actions
+- name: Publish to Modrinth
+  run: |
+    java \
+      -Dname="${{ github.event.repository.name }}" \
+      -Dversion="${{ github.ref_name }}" \
+      -Ddescription="Release ${{ github.ref_name }}" \
+      -DgameVersions="1.20.1,1.20.2" \
+      -Dplatforms="modrinth" \
+      -Dfiles="build/libs/*.jar" \
+      -DmodrinthToken="${{ secrets.MODRINTH_TOKEN }}" \
+      -DmodrinthProject="my-project-id" \
+      -DmodrinthLoaders="fabric" \
+      -jar mcreleaser.jar
+```
+
+</CodeGroup>
+
+<Note>
+  The `platforms` parameter is case-insensitive, so `modrinth`, `Modrinth`, and `MODRINTH` all work.
+</Note>
+
+## Publishing to GitHub Releases
+
+<CodeGroup>
+
+```bash CLI
+java \
+  -Dname="My Plugin" \
+  -Dversion="2.0.0" \
+  -Ddescription="Bug fixes and improvements" \
+  -Dplatforms="github" \
+  -Dfiles="target/*.jar" \
+  -DgithubToken="$GITHUB_TOKEN" \
+  -DgithubRepository="username/repo" \
+  -DgithubRef="refs/tags/v2.0.0" \
+  -jar mcreleaser.jar
+```
+
+```bash Docker
+docker run \
+  -e NAME="My Plugin" \
+  -e VERSION="2.0.0" \
+  -e DESCRIPTION="Bug fixes and improvements" \
+  -e PLATFORMS="github" \
+  -e FILES="target/*.jar" \
+  -e GITHUB_TOKEN="$GITHUB_TOKEN" \
+  -e GITHUB_REPOSITORY="username/repo" \
+  -e GITHUB_REF="refs/tags/v2.0.0" \
+  ghcr.io/hsgamer/mcreleaser:master
+```
+
+</CodeGroup>
+
+## Publishing to CurseForge
+
+<CodeGroup>
+
+```bash CLI
+java \
+  -Dname="My Mod" \
+  -Dversion="1.5.0" \
+  -Ddescription="New features for 1.20" \
+  -DgameVersions="1.20.1" \
+  -Dplatforms="curseforge" \
+  -Dfiles="build/libs/*-all.jar" \
+  -DcurseforgeToken="$CURSEFORGE_TOKEN" \
+  -DcurseforgeProject="123456" \
+  -DcurseforgeModLoaders="Forge" \
+  -jar mcreleaser.jar
+```
+
+```bash Docker
+docker run \
+  -e NAME="My Mod" \
+  -e VERSION="1.5.0" \
+  -e DESCRIPTION="New features for 1.20" \
+  -e GAME_VERSIONS="1.20.1" \
+  -e PLATFORMS="curseforge" \
+  -e FILES="build/libs/*-all.jar" \
+  -e CURSEFORGE_TOKEN="$CURSEFORGE_TOKEN" \
+  -e CURSEFORGE_PROJECT="123456" \
+  -e CURSEFORGE_MOD_LOADERS="Forge" \
+  ghcr.io/hsgamer/mcreleaser:master
+```
+
+</CodeGroup>
+
+## Platform-Specific Configuration
+
+Each platform requires its own set of environment variables. Here's a quick reference:
+
+### Required Variables by Platform
+
+| Platform | Required Variables |
+|----------|-------------------|
+| GitHub | `GITHUB_TOKEN`, `GITHUB_REPOSITORY`, `GITHUB_REF` |
+| Modrinth | `MODRINTH_TOKEN`, `MODRINTH_PROJECT`, `MODRINTH_GAME_VERSIONS`, `MODRINTH_LOADERS` |
+| Hangar | `HANGAR_KEY`, `HANGAR_PROJECT`, `HANGAR_CHANNEL`, `HANGAR_GAME_VERSIONS` |
+| Polymart | `POLYMART_KEY`, `POLYMART_RESOURCE` |
+| CurseForge | `CURSEFORGE_TOKEN`, `CURSEFORGE_PROJECT` |
+
+<Tip>
+  Check the [Configuration Reference](/configuration/overview) for a complete list of all available environment variables for each platform.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Multiple Platforms" icon="layer-group" href="/guides/publishing-to-multiple-platforms">
+    Learn how to publish to multiple platforms simultaneously
+  </Card>
+  <Card title="File Handling" icon="file" href="/guides/file-handling">
+    Understand how to specify which files to upload
+  </Card>
+</CardGroup>

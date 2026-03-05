@@ -1,0 +1,578 @@
+---
+title: Troubleshooting
+description: Common issues and solutions when using MCReleaser
+---
+
+## Common Issues
+
+### Missing Required Properties
+
+**Symptom**: MCReleaser exits immediately without uploading
+
+**Error Message**:
+```
+ERROR: The following keys are missing: name, version, description
+```
+
+**Cause**: Required properties are not set in environment variables or system properties.
+
+**Solution**:
+
+1. Ensure all required properties are set:
+
+```bash
+export NAME="My Mod"
+export VERSION="1.0.0"
+export DESCRIPTION="Release description"
+export FILES="build/libs/*.jar"
+```
+
+2. Or use system properties:
+
+```bash
+java -Dname="My Mod" \
+     -Dversion="1.0.0" \
+     -Ddescription="Release description" \
+     -Dfiles="build/libs/*.jar" \
+     -jar mcreleaser.jar
+```
+
+3. Enable missing key announcements to see what's missing:
+
+```bash
+export ANNOUNCE_MISSING_KEY=true
+java -jar mcreleaser.jar
+```
+
+<Note>
+Required properties: `name`, `version`, `description`, `files`
+</Note>
+
+---
+
+### No Platform Found
+
+**Symptom**: Runtime exception
+
+**Error Message**:
+```
+java.lang.RuntimeException: No platform found
+```
+
+**Cause**: 
+- `platforms` property is empty or invalid
+- Platform-specific required properties are missing
+- Platform names are misspelled
+
+**Solution**:
+
+1. Check platform names (must be lowercase):
+
+```bash
+# Valid platforms
+export PLATFORMS="github,modrinth,curseforge,hangar,polymart"
+
+# Or use all platforms
+export PLATFORMS="all"
+```
+
+2. Verify platform-specific properties are set:
+
+**Modrinth**:
+```bash
+export MODRINTH_TOKEN="mrp_xxxxx"
+export MODRINTH_PROJECT="my-mod"
+```
+
+**GitHub**:
+```bash
+export GITHUB_TOKEN="ghp_xxxxx"
+export GITHUB_REPOSITORY="owner/repo"
+```
+
+**CurseForge**:
+```bash
+export CURSEFORGE_TOKEN="xxxxx"
+export CURSEFORGE_PROJECT="123456"
+```
+
+**Hangar**:
+```bash
+export HANGAR_TOKEN="xxxxx"
+export HANGAR_PROJECT="owner/project"
+```
+
+**Polymart**:
+```bash
+export POLYMART_TOKEN="xxxxx"
+export POLYMART_PROJECT="12345"
+```
+
+---
+
+### File Globs Not Found
+
+**Symptom**: Validation error
+
+**Error Message**:
+```
+java.lang.IllegalStateException: File globs not found
+```
+
+**Cause**: The `files` property is not set.
+
+**Solution**:
+
+```bash
+export FILES="build/libs/*.jar"
+# Or multiple patterns
+export FILES="build/libs/*.jar build/libs/*-sources.jar"
+```
+
+<Tip>
+Use space-separated glob patterns to match multiple files. Globs are resolved relative to the current working directory.
+</Tip>
+
+---
+
+### Authentication Failures
+
+**Symptom**: HTTP 401 or 403 errors
+
+**Error Message** (varies by platform):
+```
+Unauthorized: Invalid token
+Forbidden: Insufficient permissions
+```
+
+**Cause**: Invalid or expired authentication tokens
+
+**Solution**:
+
+1. **Verify token format**:
+
+- **Modrinth**: Tokens start with `mrp_`
+- **GitHub**: Personal access tokens start with `ghp_`, fine-grained tokens start with `github_pat_`
+- **CurseForge**: API key from CurseForge console
+- **Hangar**: API key from Hangar settings
+- **Polymart**: API key from Polymart account
+
+2. **Check token permissions**:
+
+- **GitHub**: Requires `repo` scope (or `contents: write` for fine-grained)
+- **Modrinth**: Requires `PROJECT_WRITE` scope
+- **CurseForge**: Requires project upload permissions
+
+3. **Regenerate tokens** if expired or compromised
+
+4. **Verify environment variables are set correctly**:
+
+```bash
+# Check token is set (without revealing value)
+echo ${MODRINTH_TOKEN:0:4}...  # Should show 'mrp_'
+echo ${GITHUB_TOKEN:0:4}...    # Should show 'ghp_' or 'gith'
+```
+
+<Warning>
+Never commit tokens to version control. Use environment variables or CI/CD secrets.
+</Warning>
+
+---
+
+### Invalid Project ID
+
+**Symptom**: HTTP 404 or project not found error
+
+**Cause**: Incorrect project identifier for the platform
+
+**Solution**:
+
+1. **Modrinth**: Use project slug or ID
+```bash
+# Slug (from project URL)
+export MODRINTH_PROJECT="my-mod"  # From modrinth.com/mod/my-mod
+
+# Or project ID
+export MODRINTH_PROJECT="AABBCCDD"
+```
+
+2. **GitHub**: Use `owner/repository` format
+```bash
+export GITHUB_REPOSITORY="username/repo-name"
+```
+
+3. **CurseForge**: Use numeric project ID
+```bash
+# From project URL: curseforge.com/minecraft/mc-mods/my-mod/files
+# Look for project ID in API or project settings
+export CURSEFORGE_PROJECT="123456"
+```
+
+4. **Hangar**: Use `owner/project` format
+```bash
+export HANGAR_PROJECT="username/project-name"
+```
+
+5. **Polymart**: Use numeric resource ID
+```bash
+export POLYMART_PROJECT="12345"
+```
+
+---
+
+### Game Version Errors
+
+**Symptom**: Upload rejected due to invalid game versions
+
+**Error Message**:
+```
+Invalid game version: 1.20.5
+Game version not supported by platform
+```
+
+**Cause**: 
+- Game version format incorrect
+- Game version not yet available on platform
+- Version type filter too restrictive
+
+**Solution**:
+
+1. **Use correct format** (comma or space-separated):
+
+```bash
+export GAME_VERSIONS="1.20.1,1.20.2,1.20.4"
+# Or space-separated
+export GAME_VERSIONS="1.20.1 1.20.2 1.20.4"
+```
+
+2. **Use version type filter** to auto-fetch versions:
+
+```bash
+export GAME_VERSION_TYPE="release"  # Only release versions
+export GAME_VERSION_TYPE="snapshot" # Only snapshots
+export GAME_VERSION_TYPE="all"      # All versions
+```
+
+3. **Override per platform**:
+
+```bash
+# Global versions
+export GAME_VERSIONS="1.20.1,1.20.2"
+
+# Platform-specific override
+export MODRINTH_GAME_VERSIONS="1.20.1,1.20.2,1.20.4"
+export CURSEFORGE_GAME_VERSIONS="1.20.1,1.20.2"
+```
+
+4. **Check platform availability**: Some platforms may not have newer versions available immediately after Minecraft releases.
+
+<Note>
+Platform-specific `gameVersions` properties override the global `GAME_VERSIONS` property.
+</Note>
+
+---
+
+### Network Timeouts
+
+**Symptom**: Upload hangs or times out
+
+**Error Message**:
+```
+java.net.SocketTimeoutException: Read timed out
+Connection timeout
+```
+
+**Cause**:
+- Large file uploads on slow connections
+- Multiple parallel uploads overwhelming network
+- Platform API slowness
+
+**Solution**:
+
+1. **Use synchronous mode** to upload sequentially:
+
+```bash
+export SYNC=true
+java -jar mcreleaser.jar
+```
+
+2. **Reduce number of platforms**:
+
+```bash
+# Instead of "all"
+export PLATFORMS="modrinth,curseforge"
+```
+
+3. **Check network connectivity**:
+
+```bash
+# Test platform API endpoints
+curl -I https://api.modrinth.com/v2
+curl -I https://api.github.com
+```
+
+4. **Increase Java timeout** (if using custom HTTP client):
+
+```bash
+java -Dhttp.timeout=300000 -jar mcreleaser.jar  # 5 minutes
+```
+
+---
+
+### Partial Upload Success
+
+**Symptom**: Some platforms succeed, others fail in async mode
+
+**Cause**: Asynchronous mode continues uploading to all platforms even if one fails
+
+**Solution**:
+
+1. **Check logs** to identify which platform failed
+
+2. **Use synchronous mode** for clearer error tracking:
+
+```bash
+export SYNC=true
+java -jar mcreleaser.jar
+```
+
+3. **Upload to single platform** to isolate issue:
+
+```bash
+export PLATFORMS="modrinth"
+java -jar mcreleaser.jar
+```
+
+4. **Re-run for failed platforms only**:
+
+```bash
+# First run uploaded to github and modrinth
+# Second run targets only the failed platform
+export PLATFORMS="curseforge"
+java -jar mcreleaser.jar
+```
+
+<Tip>
+In async mode, successful uploads are not rolled back if others fail. You may need to manually delete or hide failed releases.
+</Tip>
+
+---
+
+### Property Name Confusion
+
+**Symptom**: Property not being read despite being set
+
+**Cause**: Incorrect property name casing or format
+
+**Solution**:
+
+1. **Use correct casing**:
+
+```bash
+# Environment variables: CONSTANT_CASE
+export MODRINTH_TOKEN="mrp_xxxxx"      # Correct
+export modrinth_token="mrp_xxxxx"      # Wrong
+
+# System properties: camelCase
+java -DmodrinthToken="mrp_xxxxx"       # Correct
+java -Dmodrinth-token="mrp_xxxxx"      # Wrong
+```
+
+2. **Verify conversion**:
+
+| Property (camelCase) | Environment (CONSTANT_CASE) |
+|---------------------|-----------------------------|
+| `modrinthToken` | `MODRINTH_TOKEN` |
+| `gameVersionType` | `GAME_VERSION_TYPE` |
+| `githubRepository` | `GITHUB_REPOSITORY` |
+
+3. **Check priority**: Environment variables override system properties
+
+```bash
+# This sets VERSION to "2.0.0" (env var wins)
+export VERSION="2.0.0"
+java -Dversion="1.0.0" -jar mcreleaser.jar
+```
+
+---
+
+### Dependency Format Errors
+
+**Symptom**: Modrinth upload fails due to invalid dependencies
+
+**Error Message**:
+```
+Invalid dependency format
+```
+
+**Cause**: Incorrect dependency syntax
+
+**Solution**:
+
+Use correct Modrinth dependency format:
+
+```bash
+# Format: project-id:type
+# Types: required, optional, incompatible, embedded
+export MODRINTH_DEPENDENCIES="fabric-api:required,sodium:optional"
+
+# Multiple dependencies (comma-separated)
+export MODRINTH_DEPENDENCIES="fabric-api:required,fabric-kotlin:required,sodium:optional"
+```
+
+---
+
+### File Not Found
+
+**Symptom**: Upload fails because files don't exist
+
+**Error Message**:
+```
+No files found matching glob pattern
+```
+
+**Cause**:
+- Incorrect glob pattern
+- Files not built yet
+- Wrong working directory
+
+**Solution**:
+
+1. **Verify files exist**:
+
+```bash
+ls -la build/libs/*.jar
+```
+
+2. **Check working directory**:
+
+```bash
+pwd  # Should be project root
+cd /path/to/project
+java -jar mcreleaser.jar
+```
+
+3. **Use correct glob pattern**:
+
+```bash
+# Correct
+export FILES="build/libs/*.jar"
+
+# Exclude sources/javadoc
+export FILES="build/libs/*[!-sources][!-javadoc].jar"
+
+# Multiple patterns
+export FILES="build/libs/*.jar *.zip"
+```
+
+4. **Build before uploading**:
+
+```bash
+# Gradle
+./gradlew build
+java -jar mcreleaser.jar
+
+# Maven
+mvn package
+java -jar mcreleaser.jar
+```
+
+---
+
+## Debugging Tips
+
+### Enable Verbose Logging
+
+MCReleaser uses SLF4J. Configure logging in `logback.xml` or via system properties:
+
+```bash
+java -Dorg.slf4j.simpleLogger.defaultLogLevel=debug -jar mcreleaser.jar
+```
+
+### Check Property Values
+
+Verify all properties are set correctly:
+
+```bash
+# Enable missing key announcements
+export ANNOUNCE_MISSING_KEY=true
+java -jar mcreleaser.jar
+```
+
+### Test Single Platform
+
+Isolate issues by testing one platform at a time:
+
+```bash
+export PLATFORMS="modrinth"
+java -jar mcreleaser.jar
+```
+
+### Use Synchronous Mode
+
+Easier to debug with sequential execution:
+
+```bash
+export SYNC=true
+java -jar mcreleaser.jar
+```
+
+### Validate Tokens
+
+Test API tokens independently:
+
+```bash
+# Modrinth
+curl -H "Authorization: ${MODRINTH_TOKEN}" \
+     https://api.modrinth.com/v2/user
+
+# GitHub
+curl -H "Authorization: token ${GITHUB_TOKEN}" \
+     https://api.github.com/user
+```
+
+### Check API Status
+
+Verify platform APIs are operational:
+
+- Modrinth: https://status.modrinth.com
+- GitHub: https://www.githubstatus.com
+- CurseForge: Check community forums
+
+---
+
+## Getting Help
+
+If you're still experiencing issues:
+
+1. **Check existing issues**: Search the GitHub repository for similar problems
+2. **Gather information**:
+   - MCReleaser version
+   - Java version (`java -version`)
+   - Full command or configuration
+   - Complete error message and stack trace
+   - Platform(s) affected
+3. **Create a minimal reproduction**: Simplify to smallest failing case
+4. **Redact sensitive information**: Remove tokens, project IDs, and other secrets
+5. **Open an issue**: Provide all gathered information
+
+<Warning>
+Never include authentication tokens, API keys, or other secrets when requesting help publicly.
+</Warning>
+
+---
+
+## Best Practices to Avoid Issues
+
+1. **Use environment variables for secrets**: Prevents accidental exposure
+2. **Enable missing key announcements during development**: Catch configuration errors early
+3. **Test with single platform first**: Verify configuration before multi-platform upload
+4. **Use version control for configuration**: Track changes to `.env` files (exclude secrets)
+5. **Validate tokens regularly**: Check expiration and permissions
+6. **Document your configuration**: Maintain `.env.example` with required properties
+7. **Use CI/CD secrets management**: Never hardcode tokens in scripts
+8. **Test in synchronous mode first**: Easier debugging before switching to async
+
+<Tip>
+Create a test project on each platform for dry-run testing without affecting production releases.
+</Tip>

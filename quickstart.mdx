@@ -1,80 +1,342 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Publish your first Minecraft artifact to multiple platforms in minutes
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+Before you begin, ensure you have:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Java 17+" icon="java">
+    MCReleaser requires Java 17 or higher
+  </Card>
+  
+  <Card title="Built Artifact" icon="file">
+    A compiled JAR file ready for distribution
+  </Card>
+  
+  <Card title="Platform Accounts" icon="user">
+    Accounts on the platforms where you want to publish
+  </Card>
+  
+  <Card title="API Tokens" icon="key">
+    API tokens/keys for each target platform
+  </Card>
 </CardGroup>
 
+## Step-by-Step Guide
+
+<Steps>
+  <Step title="Download MCReleaser">
+    Download the latest `mcreleaser.jar` from the [GitHub Releases](https://github.com/HSGamer/MCReleaser/releases) page.
+    
+    ```bash
+    # Example: download to your project directory
+    curl -L -o mcreleaser.jar https://github.com/HSGamer/MCReleaser/releases/latest/download/mcreleaser.jar
+    ```
+  </Step>
+  
+  <Step title="Prepare Your Artifact">
+    Build your Minecraft project to generate the JAR file.
+    
+    ```bash
+    # For Maven projects
+    mvn clean package
+    
+    # For Gradle projects
+    ./gradlew build
+    ```
+    
+    Your artifact will typically be in:
+    - Maven: `target/your-plugin-1.0.0.jar`
+    - Gradle: `build/libs/your-plugin-1.0.0.jar`
+  </Step>
+  
+  <Step title="Set Up API Tokens">
+    Obtain API tokens from your target platforms. Store them securely as environment variables.
+    
+    <Tabs>
+      <Tab title="Linux/macOS">
+        ```bash
+        export MODRINTH_TOKEN="your-modrinth-token"
+        export HANGAR_KEY="your-hangar-api-key"
+        export GITHUB_TOKEN="your-github-token"
+        ```
+      </Tab>
+      
+      <Tab title="Windows (PowerShell)">
+        ```powershell
+        $env:MODRINTH_TOKEN="your-modrinth-token"
+        $env:HANGAR_KEY="your-hangar-api-key"
+        $env:GITHUB_TOKEN="your-github-token"
+        ```
+      </Tab>
+      
+      <Tab title="Windows (CMD)">
+        ```cmd
+        set MODRINTH_TOKEN=your-modrinth-token
+        set HANGAR_KEY=your-hangar-api-key
+        set GITHUB_TOKEN=your-github-token
+        ```
+      </Tab>
+    </Tabs>
+    
+    <Warning>
+      Never hardcode tokens in your command or commit them to version control!
+    </Warning>
+  </Step>
+  
+  <Step title="Run Your First Release">
+    Execute MCReleaser with the required properties. Here's a complete example:
+    
+    ```bash
+    java \
+        -Dname="AwesomePlugin" \
+        -Dversion="1.0.0" \
+        -Ddescription="A plugin that makes Minecraft more awesome" \
+        -DgameVersions="1.20,1.20.1,1.20.2,1.20.4" \
+        -Dfiles="build/libs/*.jar" \
+        -Dplatforms="modrinth,hangar" \
+        -DmodrinthToken="$MODRINTH_TOKEN" \
+        -DmodrinthProject="awesome-plugin" \
+        -DmodrinthLoaders="paper,spigot" \
+        -DhangarKey="$HANGAR_KEY" \
+        -DhangarProject="AwesomePlugin" \
+        -DhangarChannel="Release" \
+        -jar mcreleaser.jar
+    ```
+    
+    <Note>
+      The `-D` flag sets Java system properties. Environment variables use UPPER_SNAKE_CASE, but properties use camelCase (e.g., `MODRINTH_TOKEN` becomes `-DmodrinthToken`).
+    </Note>
+  </Step>
+  
+  <Step title="Verify the Upload">
+    MCReleaser will output logs showing the progress of each platform upload:
+    
+    ```log
+    [INFO] Starting upload to Modrinth...
+    [INFO] Modrinth upload successful: https://modrinth.com/plugin/awesome-plugin/version/1.0.0
+    [INFO] Starting upload to Hangar...
+    [INFO] Hangar upload successful: https://hangar.papermc.io/YourUser/AwesomePlugin/versions/1.0.0
+    ```
+    
+    Visit the provided URLs to confirm your releases are live.
+  </Step>
+</Steps>
+
+## Example: Publishing to GitHub Releases
+
+Here's a practical example of publishing to GitHub Releases:
+
+```bash
+java \
+    -Dname="MyMinecraftMod" \
+    -Dversion="2.1.0" \
+    -Ddescription="Adds new biomes and structures to Minecraft" \
+    -DgameVersions="1.20.4,1.20.6" \
+    -Dfiles="build/libs/MyMod-2.1.0.jar" \
+    -Dplatforms="github" \
+    -DgithubToken="$GITHUB_TOKEN" \
+    -DgithubRepository="YourUsername/MyMinecraftMod" \
+    -DgithubRef="refs/tags/v2.1.0" \
+    -jar mcreleaser.jar
+```
+
+<Accordion title="What do these properties mean?">
+  - **name**: Display name of your artifact
+  - **version**: Semantic version (e.g., 1.0.0, 2.1.0)
+  - **description**: Short description of this release
+  - **gameVersions**: Comma-separated list of supported Minecraft versions
+  - **files**: Glob pattern matching files to upload
+  - **platforms**: Comma-separated list of target platforms (or "all")
+  - **githubRepository**: Format is `owner/repo`
+  - **githubRef**: Git reference, typically a tag like `refs/tags/v1.0.0`
+</Accordion>
+
+## Property Naming Convention
+
+MCReleaser uses a specific naming convention for properties:
+
+<CodeGroup>
+
+```bash CLI (camelCase with -D)
+java \
+    -DmodrinthToken="token" \
+    -DgameVersions="1.20" \
+    -DcurseforgeProject="12345" \
+    -jar mcreleaser.jar
+```
+
+```bash Docker (UPPER_SNAKE_CASE)
+docker run \
+    -e MODRINTH_TOKEN="token" \
+    -e GAME_VERSIONS="1.20" \
+    -e CURSEFORGE_PROJECT="12345" \
+    ghcr.io/hsgamer/mcreleaser:master
+```
+
+</CodeGroup>
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  **CLI**: Use `-D` prefix with camelCase (e.g., `-DmodrinthToken`)
+  
+  **Docker**: Use `-e` with UPPER_SNAKE_CASE (e.g., `MODRINTH_TOKEN`)
 </Note>
+
+## Advanced: Publishing to All Platforms
+
+To publish to all supported platforms simultaneously:
+
+```bash
+java \
+    -Dname="UniversalPlugin" \
+    -Dversion="3.0.0" \
+    -Ddescription="A cross-platform Minecraft plugin" \
+    -DgameVersions="1.20,1.20.1,1.20.2,1.20.4,1.20.6" \
+    -Dfiles="target/UniversalPlugin-3.0.0.jar" \
+    -Dplatforms="all" \
+    -DgithubToken="$GITHUB_TOKEN" \
+    -DgithubRepository="user/repo" \
+    -DgithubRef="refs/tags/v3.0.0" \
+    -DmodrinthToken="$MODRINTH_TOKEN" \
+    -DmodrinthProject="universal-plugin" \
+    -DmodrinthLoaders="paper,spigot,bukkit" \
+    -DhangarKey="$HANGAR_KEY" \
+    -DhangarProject="UniversalPlugin" \
+    -DhangarChannel="Release" \
+    -DpolymartKey="$POLYMART_KEY" \
+    -DpolymartResource="12345" \
+    -DcurseforgeToken="$CURSEFORGE_TOKEN" \
+    -DcurseforgeProject="67890" \
+    -jar mcreleaser.jar
+```
+
+<Warning>
+  When using `-Dplatforms="all"`, ensure you've set up credentials for **all** platforms, or set `-DannounceMissingKey=true` to see which credentials are missing.
+</Warning>
+
+## Sync vs Async Execution
+
+By default, MCReleaser uploads to platforms **concurrently** (async) for faster execution. You can control this behavior:
+
+<CodeGroup>
+
+```bash Concurrent (Default)
+# Uploads to all platforms simultaneously
+java -Dplatforms="modrinth,hangar,github" \
+     -Dsync=false \
+     # ... other properties
+     -jar mcreleaser.jar
+```
+
+```bash Sequential
+# Uploads to platforms one at a time
+java -Dplatforms="modrinth,hangar,github" \
+     -Dsync=true \
+     # ... other properties
+     -jar mcreleaser.jar
+```
+
+</CodeGroup>
+
+```java
+// From CLIExecutor.java:18-19
+boolean runSync = CLIPropertyKey.SYNC.asBoolean(false);
+BundlePlatform bundlePlatform = new BundlePlatform(platforms, runSync);
+```
+
+## File Selection
+
+MCReleaser uses glob patterns to select files for upload:
+
+```bash
+# Single file
+-Dfiles="target/plugin-1.0.0.jar"
+
+# All JARs in a directory
+-Dfiles="build/libs/*.jar"
+
+# Multiple patterns (space-separated)
+-Dfiles="build/libs/*.jar docs/*.pdf"
+```
+
+The **first matched file** becomes the primary artifact, and additional files are treated as secondary files.
+
+```java
+// From CLIExecutor.java:37-41
+private static FileBundle getFileBundle() {
+    String fileGlobs = CLIPropertyKey.FILES.getValue();
+    Validate.check(fileGlobs != null, "File globs not found");
+    return PathUtil.getFileBundle(Paths.get("."), StringUtil.splitSpace(fileGlobs));
+}
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Missing required properties error">
+    Enable property validation to see which properties are missing:
+    
+    ```bash
+    java -DannounceMissingKey=true -jar mcreleaser.jar
+    ```
+    
+    This will print all missing required properties for your selected platforms.
+  </Accordion>
+  
+  <Accordion title="No platform found error">
+    This occurs when:
+    1. No platforms are specified (missing `-Dplatforms`)
+    2. Platform names are misspelled
+    3. Required credentials for all specified platforms are missing
+    
+    Valid platform names: `github`, `modrinth`, `hangar`, `polymart`, `curseforge`
+  </Accordion>
+  
+  <Accordion title="File not found error">
+    Check your `-Dfiles` glob pattern:
+    ```bash
+    # Wrong (relative to JAR location)
+    -Dfiles="../build/libs/*.jar"
+    
+    # Correct (relative to working directory)
+    -Dfiles="build/libs/*.jar"
+    ```
+    
+    MCReleaser looks for files relative to the current working directory (where you run the command).
+  </Accordion>
+  
+  <Accordion title="Authentication errors">
+    Verify your tokens are correctly set:
+    ```bash
+    # Check if environment variable is set
+    echo $MODRINTH_TOKEN
+    
+    # Ensure proper camelCase conversion
+    -DmodrinthToken="$MODRINTH_TOKEN"  # Correct
+    -Dmodrinth_token="$MODRINTH_TOKEN"  # Wrong
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Platform Configuration" icon="gear" href="/configuration/overview">
+    Learn detailed configuration for each platform
+  </Card>
+  
+  <Card title="Docker Usage" icon="docker" href="/installation/docker">
+    Run MCReleaser in a containerized environment
+  </Card>
+  
+  <Card title="GitHub Actions" icon="github" href="/installation/github-actions">
+    Automate releases with CI/CD
+  </Card>
+  
+  <Card title="Environment Variables" icon="code" href="/advanced/environment-variables">
+    Complete reference of all available properties
+  </Card>
+</CardGroup>
